@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Set up Yarn
+        run: |
+          corepack enable
+          corepack install --global yarn@4.19.0
+      - name: Install dependencies
+        run: yarn install --immutable
+      - name: Check with Biome
+        run: yarn check:biome
+      - name: Type-check and build dev
+        if: ${{ (github.base_ref || github.ref_name) == 'dev' }}
+        run: |
+          yarn tsc -p tsconfig.app.json --noUnusedLocals false
+          yarn tsc -p tsconfig.node.json --noUnusedLocals false
+          yarn vite build
+      - name: Type-check and build main
+        if: ${{ (github.base_ref || github.ref_name) == 'main' }}
+        run: yarn build
+      - name: Check unused dependencies on main
+        if: ${{ (github.base_ref || github.ref_name) == 'main' }}
+        run: yarn check:dependencies
