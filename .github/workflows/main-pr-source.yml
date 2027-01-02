@@ -1,0 +1,24 @@
+name: Main PR policy
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  check-source:
+    name: Require dev source branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check pull request source
+        env:
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
+          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [[ "$SOURCE_BRANCH" != dev || "$SOURCE_REPOSITORY" != "$BASE_REPOSITORY" ]]; then
+            echo '::error::Pull requests into main must come from the dev branch of this repository.'
+            exit 1
+          fi
